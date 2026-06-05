@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>校园助手 · 小程序</title>
+<style>
+/* ===========================================
+   移动端优先 · 微信风格小程序 H5
+   =========================================== */
+:root {
+  --primary: #4F6EF7;
+  --primary-light: #EEF1FE;
+  --danger: #FA5151;
+  --success: #07C160;
+  --warning: #FFC300;
+  --bg: #F5F6FA;
+  --card: #FFFFFF;
+  --text: #1A1A2E;
+  --text2: #6B7280;
+  --text3: #9CA3AF;
+  --border: #F0F0F0;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+  --tab-height: 56px;
+  --header-height: 48px;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+html{font-size:16px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.5;
+  max-width:480px;margin:0 auto;min-height:100vh;
+  padding-bottom:calc(var(--tab-height) + var(--safe-bottom) + 20px);
+  -webkit-overflow-scrolling:touch;
+  overflow-x:hidden;
+}
+
+/* 隐藏PC端滚动条 */
+body::-webkit-scrollbar{width:0}
+
+/* ===========================================
+   Header
+   =========================================== */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:var(--card);padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 1px 0 var(--border);
+}
+.header-title{font-size:1.1rem;font-weight:700}
+.header-action{
+  width:34px;height:34px;border-radius:50%;
+  background:var(--bg);border:none;font-size:1.1rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+
+/* ===========================================
+   Page System (类似小程序页面栈)
+   =========================================== */
+.page{display:none;padding:16px;animation:fadeIn 0.25s ease}
+.page.active{display:block}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===========================================
+   Bottom Tab Bar (底部导航)
+   =========================================== */
+.tab-bar{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;z-index:100;
+  background:var(--card);display:flex;
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow:0 -1px 0 var(--border), 0 -4px 12px rgba(0,0,0,0.04);
+}
+.tab-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:4px 0;cursor:pointer;border:none;background:none;
+  color:var(--text3);transition:all 0.2s;font-size:0.65rem;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab-item .tab-icon{font-size:1.35rem;transition:all 0.2s}
+.tab-item.active{color:var(--primary)}
+.tab-item.active .tab-icon{transform:scale(1.1)}
+
+/* ===========================================
+   Hero / 首页头部
+   =========================================== */
+.hero-card{
+  background:linear-gradient(135deg,#4F6EF7,#6C5CE7);color:#fff;
+  border-radius:var(--radius);padding:24px 20px;margin-bottom:20px;
+  position:relative;overflow:hidden;
+}
+.hero-card::after{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,0.1);
+}
+.hero-date{font-size:0.8rem;opacity:0.85;margin-bottom:4px}
+.hero-greeting{font-size:1.4rem;font-weight:700;margin-bottom:14px}
+.hero-stats{display:flex;gap:20px}
+.hero-stat{display:flex;flex-direction:column}
+.hero-stat .val{font-size:1.3rem;font-weight:700}
+.hero-stat .lbl{font-size:0.7rem;opacity:0.8}
+
+/* ===========================================
+   Quick Actions Grid
+   =========================================== */
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.qa-item{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:14px 8px;background:var(--card);border-radius:var(--radius-sm);
+  box-shadow:var(--shadow);cursor:pointer;border:none;
+  transition:all 0.2s;-webkit-tap-highlight-color:transparent;
+}
+.qa-item:active{transform:scale(0.95)}
+.qa-icon{
+  width:42px;height:42px;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-size:1.3rem;
+}
+.qa-icon.blue{background:#EEF1FE;color:#4F6EF7}
+.qa-icon.red{background:#FFEBEB;color:#FA5151}
+.qa-icon.green{background:#E8F8EF;color:#07C160}
+.qa-icon.orange{background:#FFF5E5;color:#FF8C00}
+.qa-label{font-size:0.7rem;color:var(--text2);font-weight:500}
+
+/* ===========================================
+   Card Component
+   =========================================== */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  padding:18px;margin-bottom:16px;box-shadow:var(--shadow);
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:1rem;font-weight:700}
+.card-more{font-size:0.78rem;color:var(--text3);cursor:pointer;border:none;background:none}
+
+/* ===========================================
+   Task List
+   =========================================== */
+.task-input-row{display:flex;gap:8px;margin-bottom:12px}
+.task-input-row input{
+  flex:1;padding:11px 14px;border-radius:22px;border:1.5px solid var(--border);
+  font-size:0.9rem;outline:none;background:var(--bg);color:var(--text);
+}
+.task-input-row input:focus{border-color:var(--primary)}
+.task-input-row button{
+  width:70px;border-radius:22px;border:none;
+  background:var(--primary);color:#fff;font-weight:600;
+  font-size:0.85rem;cursor:pointer;
+}
+.task-filter-row{display:flex;gap:8px;margin-bottom:12px}
+.task-filter-row button{
+  padding:5px 14px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);color:var(--text2);font-size:0.75rem;cursor:pointer;
+}
+.task-filter-row button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.task-item{
+  display:flex;align-items:center;gap:10px;padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.task-item:last-child{border-bottom:none}
+.task-check{
+  width:22px;height:22px;border-radius:50%;border:2px solid #D1D5DB;
+  flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:0.6rem;color:transparent;transition:all 0.2s;
+}
+.task-item.done .task-check{background:var(--success);border-color:var(--success);color:#fff}
+.task-item.done .task-text{text-decoration:line-through;color:var(--text3)}
+.task-text{flex:1;font-size:0.9rem;word-break:break-all}
+.task-del{
+  width:26px;height:26px;border-radius:50%;border:none;background:none;
+  color:var(--text3);font-size:1rem;cursor:pointer;flex-shrink:0;
+}
+.task-del:active{background:#FFEBEB;color:var(--danger)}
+.task-progress{height:4px;background:var(--border);border-radius:2px;margin-top:12px;overflow:hidden}
+.task-progress-bar{height:100%;background:var(--success);border-radius:2px;transition:width 0.3s}
+.task-count{font-size:0.75rem;color:var(--text3);margin-top:6px;text-align:center}
+
+/* ===========================================
+   Pomodoro
+   =========================================== */
+.pomo-container{display:flex;flex-direction:column;align-items:center;gap:16px}
+.pomo-ring{position:relative;width:160px;height:160px}
+.pomo-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pomo-bg{fill:none;stroke:var(--border);stroke-width:6}
+.pomo-fg{fill:none;stroke:var(--primary);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.pomo-time{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.pomo-mode-row{display:flex;gap:6px}
+.pomo-mode-row button{
+  padding:6px 14px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);font-size:0.75rem;cursor:pointer;color:var(--text2);
+}
+.pomo-mode-row button.on{background:var(--primary-light);color:var(--primary);border-color:var(--primary)}
+.pomo-btns{display:flex;gap:14px}
+.pomo-btn{
+  width:48px;height:48px;border-radius:50%;border:none;font-size:1.2rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.pomo-start{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(79,110,247,0.35)}
+.pomo-reset{background:var(--bg);color:var(--text2)}
+.pomo-label{font-size:0.8rem;color:var(--text3);font-weight:500}
+
+/* ===========================================
+   Notes
+   =========================================== */
+.note-textarea{
+  width:100%;height:120px;padding:12px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);font-size:0.9rem;resize:none;
+  outline:none;background:var(--bg);font-family:inherit;color:var(--text);
+}
+.note-textarea:focus{border-color:var(--primary)}
+.note-actions{display:flex;gap:10px;margin-top:10px}
+.note-actions button{
+  flex:1;padding:10px;border-radius:20px;border:none;font-size:0.85rem;
+  font-weight:600;cursor:pointer;
+}
+.note-save{background:var(--primary);color:#fff}
+.note-clear{background:var(--bg);color:var(--text2)}
+.note-list{list-style:none;max-height:180px;overflow-y:auto;margin-top:10px}
+.note-list li{
+  padding:10px;border-radius:8px;font-size:0.85rem;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;
+  border-left:3px solid transparent;transition:0.2s;
+}
+.note-list li:active{background:var(--bg)}
+.note-list li .note-del{
+  background:none;border:none;color:var(--text3);font-size:1rem;cursor:pointer;padding:4px;
+}
+.note-list li .note-time{font-size:0.7rem;color:var(--text3);margin-right:4px}
+
+/* ===========================================
+   Calculator
+   =========================================== */
+.calc-screen{
+  width:100%;min-height:56px;padding:14px;border-radius:var(--radius-sm);
+  background:var(--bg);text-align:right;font-size:1.5rem;font-weight:600;
+  color:var(--text);word-break:break-all;margin-bottom:10px;
+  font-family:'SF Mono','Menlo',monospace;border:1.5px solid var(--border);
+}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-keys button{
+  aspect-ratio:1;border-radius:14px;border:none;font-size:1.15rem;
+  font-weight:600;cursor:pointer;background:var(--card);color:var(--text);
+  box-shadow:0 1px 3px rgba(0,0,0,0.06);transition:all 0.15s;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+}
+.calc-keys button:active{transform:scale(0.9);opacity:0.8}
+.calc-keys .op{background:var(--primary-light);color:var(--primary)}
+.calc-keys .eq{background:var(--primary);color:#fff}
+.calc-keys .clr{background:#FFEBEB;color:var(--danger)}
+.calc-keys .zero{grid-column:span 2;aspect-ratio:auto;height:100%}
+
+/* ===========================================
+   Schedule / 课表
+   =========================================== */
+.schedule-day-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.schedule-day-tabs::-webkit-scrollbar{height:0}
+.schedule-day-tabs button{
+  flex-shrink:0;padding:7px 15px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);color:var(--text2);font-size:0.78rem;cursor:pointer;
+  white-space:nowrap;
+}
+.schedule-day-tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.schedule-item{
+  display:flex;gap:10px;padding:12px;border-radius:8px;margin-bottom:8px;
+  background:var(--bg);border-left:3px solid var(--primary);
+}
+.schedule-time{font-size:0.75rem;color:var(--text3);min-width:44px;text-align:center}
+.schedule-info{flex:1}
+.schedule-name{font-size:0.9rem;font-weight:600}
+.schedule-room{font-size:0.75rem;color:var(--text3)}
+
+/* ===========================================
+   Countdown / 倒计时
+   =========================================== */
+.countdown-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cd-card{
+  background:var(--card);border-radius:var(--radius-sm);padding:14px;
+  text-align:center;box-shadow:var(--shadow);
+}
+.cd-name{font-size:0.8rem;color:var(--text2);margin-bottom:6px}
+.cd-days{font-size:2rem;font-weight:700;color:var(--primary)}
+.cd-date{font-size:0.7rem;color:var(--text3);margin-top:2px}
+
+/* ===========================================
+   Profile / 我的
+   =========================================== */
+.profile-header{
+  text-align:center;padding:20px 0;
+}
+.profile-avatar{
+  width:64px;height:64px;border-radius:50%;background:var(--primary-light);
+  margin:0 auto 10px;display:flex;align-items:center;justify-content:center;
+  font-size:2rem;
+}
+.profile-name{font-size:1.1rem;font-weight:700}
+.profile-id{font-size:0.75rem;color:var(--text3)}
+.menu-list{list-style:none}
+.menu-list li{
+  display:flex;align-items:center;gap:10px;padding:14px 0;
+  border-bottom:1px solid var(--border);cursor:pointer;font-size:0.9rem;
+}
+.menu-list li:last-child{border-bottom:none}
+.menu-list li:active{opacity:0.7}
+.menu-list .menu-icon{font-size:1.2rem;width:28px;text-align:center}
+.menu-list .menu-arrow{color:var(--text3);margin-left:auto}
+
+/* ===========================================
+   Toast
+   =========================================== */
+.toast-layer{
+  position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:9999;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  pointer-events:none;
+}
+.toast{
+  padding:10px 20px;border-radius:20px;background:rgba(0,0,0,0.8);color:#fff;
+  font-size:0.85rem;animation:toastIn 0.3s,toastOut 0.3s 2.2s forwards;
+  white-space:nowrap;
+}
+.toast.ok{background:rgba(7,193,96,0.9)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-20px)}}
+
+/* ===========================================
+   Modal
+   =========================================== */
+.modal-mask{
+  position:fixed;top:0;left:0;right:0;bottom:0;z-index:500;
+  background:rgba(0,0,0,0.4);display:flex;align-items:flex-end;justify-content:center;
+  animation:fadeIn 0.2s;
+}
+.modal-sheet{
+  width:100%;max-width:480px;background:var(--card);
+  border-radius:16px 16px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+  animation:slideUp 0.25s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-size:1rem;font-weight:700;text-align:center;margin-bottom:14px}
+.modal-close{
+  position:absolute;top:14px;right:14px;width:28px;height:28px;
+  border-radius:50%;border:none;background:var(--bg);font-size:1rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+</style>
+</head>
+<body>
+
+<!-- Toast Layer -->
+<div class="toast-layer" id="toastLayer"></div>
+
+<!-- Header -->
+<div class="header" id="headerBar">
+  <span id="headerTitle" class="header-title">校园助手</span>
+  <button class="header-action" id="headerAction" style="font-size:0.8rem;width:auto;padding:0 12px;border-radius:16px">⚙️</button>
+</div>
+
+<!-- ===========================================
+     Page 0: 首页
+     =========================================== -->
+<div class="page active" id="page-home">
+  <div class="hero-card">
+    <div class="hero-date" id="heroDate"></div>
+    <div class="hero-greeting" id="heroGreeting"></div>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="val" id="heroTaskCount">0</span><span class="lbl">待办任务</span></div>
+      <div class="hero-stat"><span class="val" id="heroNoteCount">0</span><span class="lbl">备忘录</span></div>
+      <div class="hero-stat"><span class="val" id="heroFocusMin">0</span><span class="lbl">专注(min)</span></div>
+    </div>
+  </div>
+
+  <!-- 快捷入口 -->
+  <div class="quick-actions">
+    <button class="qa-item" data-nav="page-tasks" data-tab="1">
+      <div class="qa-icon blue">📋</div><span class="qa-label">任务</span>
+    </button>
+    <button class="qa-item" data-nav="page-pomo" data-tab="1">
+      <div class="qa-icon red">🍅</div><span class="qa-label">番茄钟</span>
+    </button>
+    <button class="qa-item" data-nav="page-notes" data-tab="1">
+      <div class="qa-icon green">📝</div><span class="qa-label">备忘录</span>
+    </button>
+    <button class="qa-item" data-nav="page-calc" data-tab="2">
+      <div class="qa-icon orange">🔢</div><span class="qa-label">计算器</span>
+    </button>
+  </div>
+
+  <!-- 课表卡片 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📅 今日课表</span>
+      <button class="card-more" id="goSchedule">完整课表 ›</button>
+    </div>
+    <div id="todaySchedule"></div>
+  </div>
+
+  <!-- 倒计时卡片 -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">⏳ 考试倒计时</span></div>
+    <div class="countdown-grid" id="countdownGrid"></div>
+  </div>
+</div>
+
+<!-- ===========================================
+     Page 1: 任务 & 番茄钟 & 备忘录
+     =========================================== -->
+<div class="page" id="page-tasks">
+  <div class="card">
+    <div class="card-header"><span class="card-title" style="display:flex;align-items:center;gap:6px">📋 任务管理</span></div>
+    <div class="task-input-row">
+      <input type="text" id="taskInput" placeholder="输入新任务..." maxlength="80">
+      <button id="taskAddBtn">添加</button>
+    </div>
+    <div class="task-filter-row">
+      <button class="on" data-filter="all">全部</button>
+      <button data-filter="active">进行中</button>
+      <button data-filter="done">已完成</button>
+    </div>
+    <div id="taskList"></div>
+    <div class="task-progress"><div class="task-progress-bar" id="taskBar" style="width:0%"></div></div>
+    <div class="task-count" id="taskCount">0 / 0 项</div>
+  </div>
+</div>
+
+<div class="page" id="page-pomo">
+  <div class="card">
+    <div class="card-header"><span class="card-title" style="display:flex;align-items:center;gap:6px">🍅 番茄钟</span></div>
+    <div class="pomo-container">
+      <div class="pomo-mode-row">
+        <button class="on" data-mode="focus">专注 25min</button>
+        <button data-mode="short">短休 5min</button>
+        <button data-mode="long">长休 15min</button>
+      </div>
+      <div class="pomo-ring">
+        <svg viewBox="0 0 200 200">
+          <circle class="pomo-bg" cx="100" cy="100" r="90"/>
+          <circle class="pomo-fg" id="pomoCircle" cx="100" cy="100" r="90"
+            stroke-dasharray="565.5" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pomo-time" id="pomoTime">25:00</div>
+      </div>
+      <div class="pomo-label" id="pomoLabel">专注时间</div>
+      <div class="pomo-btns">
+        <button class="pomo-btn pomo-reset" id="pomoReset">🔄</button>
+        <button class="pomo-btn pomo-start" id="pomoStart">▶️</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-notes">
+  <div class="card">
+    <div class="card-header"><span class="card-title" style="display:flex;align-items:center;gap:6px">📝 备忘录</span></div>
+    <textarea class="note-textarea" id="noteInput" placeholder="记录想法..."></textarea>
+    <div class="note-actions">
+      <button class="note-save" id="noteSave">💾 保存</button>
+      <button class="note-clear" id="noteClear">清空</button>
+    </div>
+    <ul class="note-list" id="noteList"></ul>
+  </div>
+</div>
+
+<!-- ===========================================
+     Page 2: 工具 (计算器 + 课表)
+     =========================================== -->
+<div class="page" id="page-tools">
+  <div class="card">
+    <div class="card-header"><span class="card-title">🔢 计算器</span></div>
+    <div class="calc-screen" id="calcScreen">0</div>
+    <div class="calc-keys">
+      <button class="clr" id="calcClear">AC</button><button class="op">(</button><button class="op">)</button><button class="op">÷</button>
+      <button>7</button><button>8</button><button>9</button><button class="op">×</button>
+      <button>4</button><button>5</button><button>6</button><button class="op">−</button>
+      <button>1</button><button>2</button><button>3</button><button class="op">+</button>
+      <button>.</button><button class="zero">0</button><button class="op">%</button><button class="eq" id="calcEq">=</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">📅 本周课表</span></div>
+    <div class="schedule-day-tabs" id="scheduleTabs"></div>
+    <div id="scheduleContent"></div>
+  </div>
+</div>
+
+<!-- ===========================================
+     Page 3: 我的
+     =========================================== -->
+<div class="page" id="page-me">
+  <div class="profile-header">
+    <div class="profile-avatar">🎓</div>
+    <div class="profile-name">同学你好</div>
+    <div class="profile-id">校园助手 · 数据存于本地</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">📊 本周统计</span></div>
+    <div class="quick-actions" style="margin-bottom:0">
+      <div class="qa-item" style="box-shadow:none;background:var(--bg)">
+        <span style="font-size:1.5rem;font-weight:700;color:var(--primary)" id="statTasks">0</span>
+        <span class="qa-label">待办任务</span>
+      </div>
+      <div class="qa-item" style="box-shadow:none;background:var(--bg)">
+        <span style="font-size:1.5rem;font-weight:700;color:var(--danger)" id="statPomos">0</span>
+        <span class="qa-label">番茄数</span>
+      </div>
+      <div class="qa-item" style="box-shadow:none;background:var(--bg)">
+        <span style="font-size:1.5rem;font-weight:700;color:var(--success)" id="statNotes">0</span>
+        <span class="qa-label">备忘录</span>
+      </div>
+      <div class="qa-item" style="box-shadow:none;background:var(--bg)">
+        <span style="font-size:1.5rem;font-weight:700;color:#FF8C00" id="statFocus">0min</span>
+        <span class="qa-label">专注时长</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <ul class="menu-list">
+      <li id="menuExport" style="display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:0.9rem">
+        <span class="menu-icon">📤</span>导出数据备份
+        <span class="menu-arrow">›</span>
+      </li>
+      <li id="menuImport" style="display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:0.9rem">
+        <span class="menu-icon">📥</span>恢复数据备份
+        <span class="menu-arrow">›</span>
+      </li>
+      <li id="menuClearAll" style="display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;font-size:0.9rem">
+        <span class="menu-icon">🗑️</span>清除全部数据
+        <span class="menu-arrow">›</span>
+      </li>
+    </ul>
+  </div>
+  <p style="text-align:center;color:var(--text3);font-size:0.75rem;padding:16px 0">
+    Made with ❤️ · 校园助手 v2.0<br>数据安全存储于你的手机中
+  </p>
+</div>
+
+<!-- Bottom Tab Bar -->
+<nav class="tab-bar">
+  <button class="tab-item active" data-page="page-home" data-title="校园助手">
+    <span class="tab-icon">🏠</span><span>首页</span>
+  </button>
+  <button class="tab-item" data-page="page-tasks" data-title="任务 & 工具">
+    <span class="tab-icon">📋</span><span>任务</span>
+  </button>
+  <button class="tab-item" data-page="page-tools" data-title="工具箱">
+    <span class="tab-icon">🧰</span><span>工具</span>
+  </button>
+  <button class="tab-item" data-page="page-me" data-title="我的">
+    <span class="tab-icon">👤</span><span>我的</span>
+  </button>
+</nav>
+
+<!-- Hidden file input for import -->
+<input type="file" id="importFile" accept=".json" style="display:none">
+
+<script>
+/* ===========================================
+   校园助手 · 小程序核心 JS
+   微信浏览器兼容 · localStorage 数据持久化
+   =========================================== */
+
+// ── 全局状态 ──
+let currentPage = 'page-home';
+let taskFilter = 'all';
+const CIRCLE = 2 * Math.PI * 90; // 565.5
+
+const pomoState = {
+  mode:'focus', timeLeft:25*60, totalTime:25*60, running:false, timer:null,
+  completed:0, focusSec:0
+};
+
+const scheduleData = [
+  {day:0,name:'高等数学',time:'08:00-09:40',room:'教学楼A201'},
+  {day:0,name:'大学英语',time:'10:00-11:40',room:'教学楼B305'},
+  {day:0,name:'体育',time:'14:00-15:40',room:'体育馆'},
+  {day:1,name:'数据结构',time:'08:00-09:40',room:'实验楼C102'},
+  {day:1,name:'马克思主义原理',time:'10:00-11:40',room:'教学楼A101'},
+  {day:2,name:'计算机组成原理',time:'08:00-09:40',room:'实验楼C201'},
+  {day:2,name:'线性代数',time:'14:00-15:40',room:'教学楼A301'},
+  {day:3,name:'操作系统',time:'10:00-11:40',room:'实验楼C103'},
+  {day:3,name:'大学物理',time:'14:00-15:40',room:'教学楼B201'},
+  {day:4,name:'数据库原理',time:'08:00-09:40',room:'实验楼C301'},
+  {day:4,name:'形势与政策',time:'10:00-11:40',room:'教学楼A101'},
+];
+const dayNames = ['周一','周二','周三','周四','周五'];
+const dayKeys = ['mon','tue','wed','thu','fri'];
+
+const countdowns = [
+  {name:'期末考试',date:'2026-07-06',color:'#FA5151'},
+  {name:'四级考试',date:'2026-06-20',color:'#4F6EF7'},
+  {name:'暑假开始',date:'2026-07-15',color:'#07C160'},
+  {name:'项目截止',date:'2026-06-12',color:'#FF8C00'},
+];
+
+// ── 数据持久化 ──
+const LS = {
+  get(k,def=null){try{const v=localStorage.getItem('campus_'+k);return v?JSON.parse(v):def}catch{return def}},
+  set(k,v){try{localStorage.setItem('campus_'+k,JSON.stringify(v))}catch(e){toast('存储空间不足，请清理数据','warn')}},
+};
+
+// ── Toast ──
+function toast(msg,type){const d=document.createElement('div');d.className='toast'+(type==='ok'?' ok':'');d.textContent=msg;document.getElementById('toastLayer').appendChild(d);setTimeout(()=>d.remove(),2500)}
+
+// ═══════════════════════════════════
+// 导航系统
+// ═══════════════════════════════════
+function switchPage(pageId, title) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById(pageId);
+  if (page) page.classList.add('active');
+  currentPage = pageId;
+  if (title) document.getElementById('headerTitle').textContent = title;
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.page === pageId));
+  // 每次切换刷新动态内容
+  if (pageId === 'page-home') refreshHome();
+  if (pageId === 'page-me') updateStats();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Tab bar
+document.querySelectorAll('.tab-item').forEach(btn => {
+  btn.addEventListener('click', () => switchPage(btn.dataset.page, btn.dataset.title));
+});
+
+// Quick actions
+document.querySelectorAll('.qa-item[data-nav]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = document.querySelector(`.tab-item[data-page="${btn.dataset.nav}"]`);
+    if (tab) switchPage(btn.dataset.nav, tab.dataset.title);
+  });
+});
+
+// Header action → "我的"页
+document.getElementById('headerAction').addEventListener('click', () => switchPage('page-me', '我的'));
+
+// 课表跳转
+document.getElementById('goSchedule').addEventListener('click', () => {
+  switchPage('page-tools', '工具箱');
+});
+
+// ═══════════════════════════════════
+// 首页
+// ═══════════════════════════════════
+function refreshHome() {
+  const now = new Date();
+  const h = now.getHours();
+  let greet = h < 6 ? '夜深了' : h < 9 ? '早上好' : h < 12 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : h < 22 ? '晚上好' : '夜深了';
+  document.getElementById('heroGreeting').textContent = greet + ' 👋';
+  const weekDays = ['日','一','二','三','四','五','六'];
+  document.getElementById('heroDate').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 星期${weekDays[now.getDay()]}`;
+
+  const tasks = LS.get('tasks',[]);
+  const notes = LS.get('notes',[]);
+  document.getElementById('heroTaskCount').textContent = tasks.filter(t=>!t.done).length;
+  document.getElementById('heroNoteCount').textContent = notes.length;
+  document.getElementById('heroFocusMin').textContent = LS.get('focusMin',0);
+
+  // 今日课表
+  const day = now.getDay();
+  const todayIdx = day === 0 || day === 6 ? 0 : day - 1;
+  const todayCourses = scheduleData.filter(c => c.day === todayIdx);
+  const todayDiv = document.getElementById('todaySchedule');
+  if (todayCourses.length === 0) {
+    todayDiv.innerHTML = '<p style="text-align:center;color:var(--text3);padding:12px">🎉 今天没有课程安排</p>';
+  } else {
+    todayDiv.innerHTML = todayCourses.map(c =>
+      `<div class="schedule-item" style="margin-bottom:6px">
+        <div class="schedule-time">${c.time}</div>
+        <div class="schedule-info"><div class="schedule-name">${c.name}</div><div class="schedule-room">📍 ${c.room}</div></div>
+      </div>`
+    ).join('');
+  }
+
+  // 倒计时
+  const cdGrid = document.getElementById('countdownGrid');
+  cdGrid.innerHTML = countdowns.map(cd => {
+    const diff = Math.ceil((new Date(cd.date) - now) / (1000*60*60*24));
+    return `<div class="cd-card" style="border-top:3px solid ${cd.color}">
+      <div class="cd-name">${cd.name}</div>
+      <div class="cd-days" style="color:${cd.color}">${diff <= 0 ? '已到' : diff}</div>
+      <div class="cd-date">${diff <= 0 ? cd.date : (diff === 1 ? '明天' : diff + '天后')}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// 任务管理
+// ═══════════════════════════════════
+function renderTasks() {
+  const tasks = LS.get('tasks',[]);
+  let filtered = tasks;
+  if (taskFilter === 'active') filtered = tasks.filter(t => !t.done);
+  else if (taskFilter === 'done') filtered = tasks.filter(t => t.done);
+
+  const doneCount = tasks.filter(t=>t.done).length;
+  const total = tasks.length;
+  document.getElementById('taskBar').style.width = total ? (doneCount/total*100).toFixed(0)+'%' : '0%';
+  document.getElementById('taskCount').textContent = `${doneCount} / ${total} 已完成`;
+
+  const list = document.getElementById('taskList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<p style="text-align:center;padding:20px;color:var(--text3)">${taskFilter==='done'?'暂无已完成任务':'✨ 添加你的第一个任务吧'}</p>`;
+    return;
+  }
+  list.innerHTML = filtered.map(t => `
+    <div class="task-item ${t.done?'done':''}">
+      <div class="task-check" data-id="${t.id}">${t.done?'✓':''}</div>
+      <span class="task-text">${esc(t.text)}</span>
+      <button class="task-del" data-id="${t.id}">×</button>
+    </div>
+  `).join('');
+
+  // 事件委托
+  list.querySelectorAll('.task-check').forEach(el => el.addEventListener('click', () => toggleTask(+el.dataset.id)));
+  list.querySelectorAll('.task-del').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); deleteTask(+el.dataset.id); }));
+}
+
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const tasks = LS.get('tasks',[]);
+  tasks.unshift({id:Date.now(),text,done:false,ts:new Date().toISOString()});
+  LS.set('tasks',tasks);
+  input.value = '';
+  renderTasks();
+  toast('任务已添加','ok');
+}
+
+function toggleTask(id) {
+  const tasks = LS.get('tasks',[]);
+  const t = tasks.find(t=>t.id===id);
+  if (t) { t.done = !t.done; LS.set('tasks',tasks); renderTasks(); }
+}
+
+function deleteTask(id) {
+  let tasks = LS.get('tasks',[]);
+  tasks = tasks.filter(t=>t.id!==id);
+  LS.set('tasks',tasks);
+  renderTasks();
+  toast('任务已删除');
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+document.getElementById('taskAddBtn').addEventListener('click', addTask);
+document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key==='Enter') addTask(); });
+document.querySelectorAll('.task-filter-row button').forEach(btn => {
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.task-filter-row button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    taskFilter = btn.dataset.filter;
+    renderTasks();
+  });
+});
+
+// ═══════════════════════════════════
+// 番茄钟
+// ═══════════════════════════════════
+function updatePomoDisplay() {
+  const m = Math.floor(pomoState.timeLeft/60), s = pomoState.timeLeft%60;
+  document.getElementById('pomoTime').textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  const p = pomoState.timeLeft / pomoState.totalTime;
+  document.getElementById('pomoCircle').style.strokeDashoffset = CIRCLE * (1 - p);
+}
+
+function startPomo() {
+  if (pomoState.running) {
+    clearInterval(pomoState.timer); pomoState.running = false;
+    document.getElementById('pomoStart').textContent = '▶️';
+    return;
+  }
+  pomoState.running = true;
+  document.getElementById('pomoStart').textContent = '⏸️';
+  pomoState.timer = setInterval(() => {
+    pomoState.timeLeft--;
+    updatePomoDisplay();
+    if (pomoState.timeLeft <= 0) {
+      clearInterval(pomoState.timer); pomoState.running = false;
+      document.getElementById('pomoStart').textContent = '▶️';
+      if (pomoState.mode === 'focus') {
+        pomoState.completed++;
+        pomoState.focusSec += pomoState.totalTime;
+        LS.set('pomoCompleted',pomoState.completed);
+        LS.set('focusMin',Math.floor(pomoState.focusSec/60));
+        toast('🍅 番茄完成！休息一下吧~','ok');
+        // 尝试振动反馈
+        if (navigator.vibrate) navigator.vibrate([200,100,200]);
+      } else { toast('⏰ 休息结束，继续加油！'); }
+      refreshHome();
+    }
+  }, 1000);
+}
+
+function resetPomo() {
+  clearInterval(pomoState.timer); pomoState.running = false;
+  if (pomoState.mode==='focus') pomoState.timeLeft=25*60;
+  else if (pomoState.mode==='short') pomoState.timeLeft=5*60;
+  else pomoState.timeLeft=15*60;
+  pomoState.totalTime = pomoState.timeLeft;
+  updatePomoDisplay();
+  document.getElementById('pomoStart').textContent = '▶️';
+}
+
+document.getElementById('pomoStart').addEventListener('click', startPomo);
+document.getElementById('pomoReset').addEventListener('click', resetPomo);
+
+document.querySelectorAll('.pomo-mode-row button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pomo-mode-row button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    const mode = btn.dataset.mode;
+    pomoState.mode = mode;
+    if (mode==='focus') {pomoState.timeLeft=25*60;document.getElementById('pomoLabel').textContent='专注时间'}
+    else if (mode==='short') {pomoState.timeLeft=5*60;document.getElementById('pomoLabel').textContent='短休息'}
+    else {pomoState.timeLeft=15*60;document.getElementById('pomoLabel').textContent='长休息'}
+    pomoState.totalTime=pomoState.timeLeft; pomoState.running=false;
+    clearInterval(pomoState.timer);
+    updatePomoDisplay(); document.getElementById('pomoStart').textContent='▶️';
+  });
+});
+
+// 恢复番茄数据
+pomoState.completed = LS.get('pomoCompleted', 0);
+pomoState.focusSec = LS.get('focusMin', 0) * 60;
+
+// ═══════════════════════════════════
+// 备忘录
+// ═══════════════════════════════════
+function renderNotes() {
+  const notes = LS.get('notes',[]);
+  const list = document.getElementById('noteList');
+  if (notes.length === 0) {
+    list.innerHTML = '<p style="text-align:center;padding:16px;color:var(--text3)">📭 暂无笔记</p>';
+    return;
+  }
+  list.innerHTML = notes.map(n => {
+    const d = new Date(n.ts);
+    const t = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<li data-id="${n.id}">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px">📄 ${esc(n.content.slice(0,25))}${n.content.length>25?'...':''}</span>
+      <span class="note-time">${t}</span>
+      <button class="note-del" data-id="${n.id}">×</button>
+    </li>`;
+  }).join('');
+  // 点击加载
+  list.querySelectorAll('li').forEach(li => li.addEventListener('click', e => {
+    if (e.target.classList.contains('note-del')) return;
+    const notes = LS.get('notes',[]);
+    const n = notes.find(n=>n.id===+li.dataset.id);
+    if (n) { document.getElementById('noteInput').value = n.content; toast('已加载笔记'); }
+  }));
+  list.querySelectorAll('.note-del').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    let notes = LS.get('notes',[]);
+    notes = notes.filter(n=>n.id!==+btn.dataset.id);
+    LS.set('notes',notes); renderNotes(); toast('已删除');
+  }));
+}
+
+document.getElementById('noteSave').addEventListener('click', () => {
+  const content = document.getElementById('noteInput').value.trim();
+  if (!content) return;
+  const notes = LS.get('notes',[]);
+  notes.unshift({id:Date.now(),content,ts:new Date().toISOString()});
+  LS.set('notes',notes);
+  document.getElementById('noteInput').value = '';
+  renderNotes(); toast('笔记已保存','ok');
+});
+
+document.getElementById('noteClear').addEventListener('click', () => {
+  document.getElementById('noteInput').value = '';
+});
+
+// ═══════════════════════════════════
+// 计算器
+// ═══════════════════════════════════
+let calcExpr = '', calcReset = false;
+const calcScreen = document.getElementById('calcScreen');
+
+function calcAppend(ch) {
+  if (calcReset && /[\d]/.test(ch)) { calcExpr = ''; calcReset = false; }
+  else calcReset = false;
+  calcExpr += ch; calcScreen.textContent = calcExpr;
+}
+
+function calcDo() {
+  if (!calcExpr) return;
+  try {
+    let e = calcExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/%/g,'/100');
+    const r = new Function('return ('+e+')')();
+    if (!isFinite(r) || isNaN(r)) throw 0;
+    const s = Number.isInteger(r) ? r.toString() : parseFloat(r.toPrecision(12)).toString();
+    calcScreen.textContent = s; calcExpr = s; calcReset = true;
+  } catch { calcScreen.textContent = '错误'; calcExpr = ''; calcReset = true;
+    setTimeout(()=>{calcScreen.textContent='0'},800); }
+}
+
+document.querySelectorAll('.calc-keys button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.textContent;
+    if (btn.id === 'calcClear') { calcExpr = ''; calcReset = false; calcScreen.textContent = '0'; }
+    else if (btn.id === 'calcEq') calcDo();
+    else calcAppend(t);
+  });
+});
+
+// ═══════════════════════════════════
+// 课表
+// ═══════════════════════════════════
+function renderSchedule(dayIdx) {
+  const courses = scheduleData.filter(c => c.day === dayIdx);
+  const el = document.getElementById('scheduleContent');
+  if (courses.length === 0) {
+    el.innerHTML = '<p style="text-align:center;padding:20px;color:var(--text3)">无课程安排</p>';
+  } else {
+    el.innerHTML = courses.map(c =>
+      `<div class="schedule-item"><div class="schedule-time">${c.time}</div>
+        <div class="schedule-info"><div class="schedule-name">${c.name}</div><div class="schedule-room">📍 ${c.room}</div></div>
+      </div>`
+    ).join('');
+  }
+}
+
+function initSchedule() {
+  const tabs = document.getElementById('scheduleTabs');
+  tabs.innerHTML = dayNames.map((d,i) =>
+    `<button class="${i===0?'on':''}" data-day="${i}">${d}</button>`
+  ).join('');
+  tabs.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+      renderSchedule(+btn.dataset.day);
+    });
+  });
+  renderSchedule(0);
+}
+
+// ═══════════════════════════════════
+// 统计
+// ═══════════════════════════════════
+function updateStats() {
+  const tasks = LS.get('tasks',[]);
+  const notes = LS.get('notes',[]);
+  document.getElementById('statTasks').textContent = tasks.filter(t=>!t.done).length;
+  document.getElementById('statPomos').textContent = LS.get('pomoCompleted',0);
+  document.getElementById('statNotes').textContent = notes.length;
+  document.getElementById('statFocus').textContent = (LS.get('focusMin',0)) + 'min';
+}
+
+// ═══════════════════════════════════
+// 数据导入导出
+// ═══════════════════════════════════
+document.getElementById('menuExport').addEventListener('click', () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith('campus_')) data[key] = JSON.parse(localStorage.getItem(key));
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `校园助手_备份_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('备份文件已下载','ok');
+});
+
+document.getElementById('menuImport').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      let count = 0;
+      for (const [key, val] of Object.entries(data)) {
+        if (key.startsWith('campus_')) {
+          localStorage.setItem(key, JSON.stringify(val));
+          count++;
+        }
+      }
+      toast(`成功恢复 ${count} 条数据`,'ok');
+      // 刷新状态
+      pomoState.completed = LS.get('pomoCompleted',0);
+      pomoState.focusSec = LS.get('focusMin',0)*60;
+      renderTasks(); renderNotes(); updateStats(); refreshHome();
+    } catch { toast('文件格式错误，请检查'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('menuClearAll').addEventListener('click', () => {
+  if (confirm('确定要清除所有数据吗？此操作不可恢复！')) {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key.startsWith('campus_')) keys.push(key);
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+    pomoState.completed = 0; pomoState.focusSec = 0;
+    renderTasks(); renderNotes(); updateStats(); refreshHome();
+    toast('所有数据已清除');
+  }
+});
+
+// ═══════════════════════════════════
+// 初始化
+// ═══════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderTasks();
+  renderNotes();
+  updatePomoDisplay();
+  initSchedule();
+  refreshHome();
+  updateStats();
+
+  // 首页快捷入口点击
+  document.querySelectorAll('.qa-item[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const page = btn.dataset.nav;
+      const tab = document.querySelector(`.tab-item[data-page="${page}"]`);
+      switchPage(page, tab ? tab.dataset.title : '');
+      if (page === 'page-tasks') renderTasks();
+      if (page === 'page-notes') renderNotes();
+    });
+  });
+});
+</script>
+
+</body>
+</html>
